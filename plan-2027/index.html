@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>Kitchino plan 2027 — إعداد الباسورد</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#f2f2ef;color:#2a2a2a;font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.box{background:#fafaf8;border:1px solid rgba(28,28,28,.11);border-radius:16px;padding:30px 28px;width:100%;max-width:460px;box-shadow:0 2px 24px rgba(28,28,28,.06)}
+.mark{width:38px;height:38px;background:#8f5f33;border-radius:9px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;color:#fff;margin-bottom:16px}
+h1{font-size:20px;font-weight:600;margin-bottom:6px;color:#1c1c1c}
+p{font-size:15px;color:#555553;margin-bottom:14px;line-height:1.7}
+label{display:block;font-size:13px;font-weight:600;color:#6b6b63;margin:12px 0 6px}
+input,textarea{width:100%;padding:11px 13px;border:1px solid rgba(28,28,28,.16);border-radius:9px;background:#fdfdfc;font-size:14px;color:#1c1c1c;outline:none;font-family:'IBM Plex Mono',monospace}
+textarea{direction:ltr;height:130px;font-size:11px;resize:vertical}
+input:focus,textarea:focus{border-color:#8f5f33;box-shadow:0 0 0 3px rgba(143,95,51,.12)}
+button{width:100%;margin-top:14px;padding:12px;border:none;border-radius:9px;background:#8f5f33;color:#fff;font-size:15px;font-weight:600;font-family:inherit;cursor:pointer;min-height:44px}
+button:disabled{opacity:.6;cursor:default}
+.err{margin-top:12px;font-size:13.5px;color:#c93a40;display:none}.err.on{display:block}
+#done{display:none}#done.on{display:block}
+.ok{background:#edf6f0;color:#0b6b3e;border-radius:9px;padding:10px 12px;font-size:14px;margin:10px 0}
+.foot{margin-top:18px;padding-top:12px;border-top:1px solid rgba(28,28,28,.08);font-size:12px;color:#9a9a92;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="box">
+ <div class="mark">K</div>
+ <div id="form">
+  <h1>إعداد باسورد خطة كيتشينو 2027</h1>
+  <p>اختار الباسورد اللي هيفتح صفحة الخطة. ينفع يبقى نفس باسورد داشبورد كيتشينو. الباسورد بيفضل على جهازك ومش بيتبعت لأي حد.</p>
+  <label for="pw1">الباسورد</label>
+  <input type="password" id="pw1" autocomplete="new-password">
+  <label for="pw2">اكتبه تاني</label>
+  <input type="password" id="pw2" autocomplete="new-password">
+  <button id="go" type="button">اعمل كود المفتاح</button>
+  <div class="err" id="err"></div>
+ </div>
+ <div id="done">
+  <h1>الكود جاهز</h1>
+  <div class="ok">اتأكدت إن الباسورد بيفتح المفتاح.</div>
+  <p>انسخ الكود ده وابعته لـ Claude في نفس المحادثة. الكود مقفول بالباسورد بتاعك، ومن غيره ما يفتحش حاجة.</p>
+  <textarea id="code" readonly></textarea>
+  <button id="copy" type="button">انسخ الكود</button>
+ </div>
+ <div class="foot">RSA-OAEP 3072 · AES-256-GCM · PBKDF2-SHA256 310,000</div>
+</div>
+<script>
+var ITER=310000,el=function(i){return document.getElementById(i)};
+function u2b(u){u=new Uint8Array(u);var s='';for(var i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)}
+function b2u(b){var s=atob(b),a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a}
+async function kek(pw,salt,use){var base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:ITER,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,[use])}
+function fail(m){el('err').textContent=m;el('err').classList.add('on');el('go').disabled=false;el('go').textContent='اعمل كود المفتاح'}
+async function make(){
+ el('err').classList.remove('on');
+ var a=el('pw1').value,b=el('pw2').value;
+ if(a.length<8)return fail('الباسورد لازم يكون 8 حروف على الأقل.');
+ if(a!==b)return fail('الباسوردين مش زي بعض.');
+ if(!window.crypto||!crypto.subtle)return fail('الصفحة لازم تتفتح على https.');
+ el('go').disabled=true;el('go').textContent='بيتعمل…';
+ try{
+  var kp=await crypto.subtle.generateKey({name:'RSA-OAEP',modulusLength:3072,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['encrypt','decrypt']);
+  var spki=await crypto.subtle.exportKey('spki',kp.publicKey),pk8=await crypto.subtle.exportKey('pkcs8',kp.privateKey);
+  var salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  var wk=await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},await kek(a,salt,'encrypt'),pk8);
+  // self-check: unwrap with the password and round-trip a test message
+  var back=await crypto.subtle.decrypt({name:'AES-GCM',iv:iv},await kek(b,salt,'decrypt'),wk);
+  var priv=await crypto.subtle.importKey('pkcs8',back,{name:'RSA-OAEP',hash:'SHA-256'},false,['decrypt']);
+  var t=await crypto.subtle.encrypt({name:'RSA-OAEP'},kp.publicKey,new TextEncoder().encode('k27'));
+  if(new TextDecoder().decode(await crypto.subtle.decrypt({name:'RSA-OAEP'},priv,t))!=='k27')throw 0;
+  var j={v:1,it:ITER,spki:u2b(spki),salt:u2b(salt),iv:u2b(iv),wk:u2b(wk)};
+  el('code').value='K27KEY1.'+btoa(JSON.stringify(j));
+  el('pw1').value='';el('pw2').value='';
+  el('form').style.display='none';el('done').classList.add('on');
+ }catch(e){fail('حصلت مشكلة. جرّب تاني من Chrome أو Safari محدث.')}
+}
+el('go').addEventListener('click',make);
+el('pw2').addEventListener('keydown',function(e){if(e.key==='Enter')make()});
+el('copy').addEventListener('click',async function(){var c=el('code');c.select();try{await navigator.clipboard.writeText(c.value)}catch(e){document.execCommand('copy')}el('copy').textContent='اتنسخ'});
+</script>
+</body>
+</html>
